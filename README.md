@@ -4,16 +4,16 @@ Turnkey recipes, hardware/power setup, and custom quantizations for running mode
 
 Each model folder contains the exact weights, `llama-server` launch flags, benchmark script, and verified speed + quality numbers measured on a single MI50 32 GB.
 
-## How the MI50 Kit Fits Together
+## The MI50 project
 
-This project has four public repos — **start here** if you have an MI50/MI60:
+Four repositories cover the stack — start in this repo if you are setting up a card:
 
-| Component | Repo | License | Role |
-|---|---|---|---|
-| **Recipes & Setup (this repo)** | [`tannerbruhn/mi50-llm-recipes`](https://github.com/tannerbruhn/mi50-llm-recipes) | MIT | Hardware/cooling/power setup (`200 W / -50 mV`), TheRock ROCm install, engine build script, and 1-command `serve.sh` / `bench.sh` per model |
-| **Inference Engine** | [`tannerbruhn/t24-llama`](https://github.com/tannerbruhn/t24-llama) (`main`) | MIT | `ggml-org/llama.cpp` fork with `gfx906` repacked mat-vec, `W3P2` 3-bit planar kernels, wave64 FlashAttention, and MoE/GDN fusions |
-| **Fast 35B MoE Weights** | [`tanman24/Qwen4-35B-A3B-GPTQ-Q4_0-GGUF`](https://huggingface.co/tanman24/Qwen4-35B-A3B-GPTQ-Q4_0-GGUF) | Apache-2.0 | `31.95 GB`, FP32 GPTQ `Q4_0` + MTP (`100.9 t/s` raw / `130.9 t/s` MTP). Standard `Q4_0` GGUF — works on stock `llama.cpp` too, fastest on `t24-llama` |
-| **High-IQ 27B Dense Weights** | [`tanman24/Qwen3.8-27B-W3P2-GGUF`](https://huggingface.co/tanman24/Qwen3.8-27B-W3P2-GGUF) | Apache-2.0 | `16.06 GB`, `W3P2-g64` (`3.25 bpw`) + MTP (`41.2 t/s` raw / `56.8 t/s` MTP). Stored in standard `IQ4_NL` GGUF — works on stock `llama.cpp` too, auto-accelerates on `t24-llama` |
+| Repo | License | What it is |
+|---|---|---|
+| [`tannerbruhn/mi50-llm-recipes`](https://github.com/tannerbruhn/mi50-llm-recipes) *(this repo)* | MIT | Hardware, cooling, `200 W / -50 mV` power setup, TheRock ROCm install, engine build script, and per-model serve/bench scripts |
+| [`tannerbruhn/t24-llama`](https://github.com/tannerbruhn/t24-llama) (`main`) | MIT | `llama.cpp` fork with `gfx906` weight repacking, `W3P2` 3-bit planar kernels, wave64 FlashAttention, and MoE/GDN decode fusions |
+| [`tanman24/Qwen4-35B-A3B-GPTQ-Q4_0-GGUF`](https://huggingface.co/tanman24/Qwen4-35B-A3B-GPTQ-Q4_0-GGUF) | Apache-2.0 | `31.95 GB`, FP32 GPTQ `Q4_0` + MTP (`100.9 t/s` raw / `130.9 t/s` MTP); standard `Q4_0` GGUF, runs on stock `llama.cpp` and fastest on `t24-llama` |
+| [`tanman24/Qwen3.8-27B-W3P2-GGUF`](https://huggingface.co/tanman24/Qwen3.8-27B-W3P2-GGUF) | Apache-2.0 | `16.06 GB`, `W3P2-g64` (`3.25 bpw`) + MTP (`41.2 t/s` raw / `56.8 t/s` MTP); valid `IQ4_NL` GGUF, runs on stock `llama.cpp` and auto-accelerates on `t24-llama` |
 
 Updates: [@t24_lab on X](https://x.com/t24_lab)
 
