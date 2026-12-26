@@ -1,0 +1,11 @@
+[Unit]
+Description=MI50 power cap and RAM-only AVFS undervolt (/etc/default/gpu-power)
+After=systemd-modules-load.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/gpu-power
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,4 @@
+# MI50 (gfx906) daily power cap & Vega 20 AVFS undervolt
+# Test conservatively (0 -> 25 -> 50 mV) on your silicon before making permanent.
+POWER_CAP_W=200
+UNDERVOLT_MV=50

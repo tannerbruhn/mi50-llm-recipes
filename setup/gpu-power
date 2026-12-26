@@ -1,0 +1,43 @@
+#!/bin/sh
+# Set the MI50 (1002:66a1) RAM-only pp_table undervolt and power cap.
+# Configured via /etc/default/gpu-power (POWER_CAP_W, UNDERVOLT_MV).
+# Requires kernel parameter: amdgpu.ppfeaturemask=0xfff7ffff
+# Requires backup of stock pp_table at /etc/mi50_pp_table_stock.bin (1730 bytes).
+set -eu
+POWER_CAP_W=200
+UNDERVOLT_MV=0
+STOCK_PP=/etc/mi50_pp_table_stock.bin
+[ -r /etc/default/gpu-power ] && . /etc/default/gpu-power
+
+for i in $(seq 1 60); do
+  for d in /sys/bus/pci/devices/*; do
+    [ "$(cat "$d/vendor" 2>/dev/null)" = 0x1002 ] && [ "$(cat "$d/device" 2>/dev/null)" = 0x66a1 ] || continue
+    # 1. Apply RAM-only pp_table undervolt FIRST (writing pp_table resets power1_cap to 225W)
+    if [ -r "$STOCK_PP" ] && [ -w "$d/pp_table" ]; then
+      python3 - "$STOCK_PP" "$d/pp_table" "$UNDERVOLT_MV" << 'PY'
+import struct, sys
+stock_path, dst_path, mv = sys.argv[1], sys.argv[2], int(sys.argv[3])
+assert 0 <= mv <= 80, f"UNDERVOLT_MV={mv} out of safe range [0, 80]"
+b = bytearray(open(stock_path, "rb").read())
+assert len(b) == 1730, len(b)
+orig_c = struct.unpack_from("<f", b, 0x4ce)[0]
+assert abs(orig_c - (-0.1628)) < 1e-4, f"unexpected stock offset: {orig_c}"
+if mv > 0:
+    struct.pack_into("<f", b, 0x4ce, orig_c - (mv / 1000.0))
+with open(dst_path, "wb") as f:
+    f.write(b)
+PY
+      echo "MI50 pp_table undervolt set to -${UNDERVOLT_MV} mV"
+    fi
+    # 2. Apply power cap AFTER pp_table write so it sticks
+    for h in "$d"/hwmon/hwmon*; do
+      if [ -w "$h/power1_cap" ]; then
+        echo $((POWER_CAP_W * 1000000)) > "$h/power1_cap"
+        echo "MI50 power cap set to $(( $(cat "$h/power1_cap") / 1000000 )) W"
+        exit 0
+      fi
+    done
+  done
+  sleep 1
+done
+echo "MI50 hwmon not found"; exit 1
