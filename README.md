@@ -4,11 +4,18 @@ Turnkey recipes, hardware/power setup, and custom quantizations for running mode
 
 Each model folder contains the exact weights, `llama-server` launch flags, benchmark script, and verified speed + quality numbers measured on a single MI50 32 GB.
 
-- **Inference engine:** [`t24-llama`](https://github.com/tannerbruhn/t24-llama) (our `gfx906`-tuned `llama.cpp` fork)
-- **Models on Hugging Face:**
-  - [`tanman24/Qwen4-35B-A3B-GPTQ-Q4_0-GGUF`](https://huggingface.co/tanman24/Qwen4-35B-A3B-GPTQ-Q4_0-GGUF) — `31.95 GB`, FP32 GPTQ `Q4_0` (`4.50 bpw`) + MTP
-  - [`tanman24/Qwen3.8-27B-W3P2-GGUF`](https://huggingface.co/tanman24/Qwen3.8-27B-W3P2-GGUF) — `16.06 GB`, `W3P2-g64` (`3.25 bpw`) + MTP
-- **Updates:** [@t24_lab on X](https://x.com/t24_lab)
+## How the MI50 Kit Fits Together
+
+This project has four public repos — **start here** if you have an MI50/MI60:
+
+| Component | Repo | License | Role |
+|---|---|---|---|
+| **Recipes & Setup (this repo)** | [`tannerbruhn/mi50-llm-recipes`](https://github.com/tannerbruhn/mi50-llm-recipes) | MIT | Hardware/cooling/power setup (`200 W / -50 mV`), TheRock ROCm install, engine build script, and 1-command `serve.sh` / `bench.sh` per model |
+| **Inference Engine** | [`tannerbruhn/t24-llama`](https://github.com/tannerbruhn/t24-llama) (`main`) | MIT | `ggml-org/llama.cpp` fork with `gfx906` repacked mat-vec, `W3P2` 3-bit planar kernels, wave64 FlashAttention, and MoE/GDN fusions |
+| **Fast 35B MoE Weights** | [`tanman24/Qwen4-35B-A3B-GPTQ-Q4_0-GGUF`](https://huggingface.co/tanman24/Qwen4-35B-A3B-GPTQ-Q4_0-GGUF) | Apache-2.0 | `31.95 GB`, FP32 GPTQ `Q4_0` + MTP (`100.9 t/s` raw / `130.9 t/s` MTP). Standard `Q4_0` GGUF — works on stock `llama.cpp` too, fastest on `t24-llama` |
+| **High-IQ 27B Dense Weights** | [`tanman24/Qwen3.8-27B-W3P2-GGUF`](https://huggingface.co/tanman24/Qwen3.8-27B-W3P2-GGUF) | Apache-2.0 | `16.06 GB`, `W3P2-g64` (`3.25 bpw`) + MTP (`41.2 t/s` raw / `56.8 t/s` MTP). Stored in standard `IQ4_NL` GGUF — works on stock `llama.cpp` too, auto-accelerates on `t24-llama` |
+
+Updates: [@t24_lab on X](https://x.com/t24_lab)
 
 ---
 
@@ -100,9 +107,10 @@ mi50-llm-recipes/
 
 ---
 
-## Credits
+## Licenses & Credits
 
-- Upstream **[ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp)**
-- **[Qwen](https://huggingface.co/Qwen)** (`Qwen4-35B-A3B` and `Qwen3.8-27B`, Apache-2.0) and **[Unsloth](https://huggingface.co/unsloth)** (base GGUF templates)
-- **[AMD TheRock](https://github.com/ROCm/TheRock)** for maintained `gfx906` ROCm device libraries
-- Community `gfx906` projects that inspired early benchmarks and comparisons: `kinchahoy/llama-of-vega.cpp`, `sixvolts/llamacpp-gfx906-furnace`, and `G0ldd1/ruby-gfx906`
+- **Scripts, configs, and docs in this repository:** [MIT License](LICENSE)
+- **Inference engine ([`t24-llama`](https://github.com/tannerbruhn/t24-llama)):** MIT License (fork of [ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp); initial `q8_repack` port adapted from `kinchahoy/llama-of-vega.cpp`, MIT)
+- **Model weights:** Quantized derivatives of [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) and [Qwen/Qwen3.8-27B](https://huggingface.co/Qwen/Qwen3.8-27B) under the **Apache-2.0 License** (base GGUF templates from [Unsloth](https://huggingface.co/unsloth))
+- **ROCm toolchain:** [AMD TheRock](https://github.com/ROCm/TheRock) (`gfx906` ROCm SDK)
+- **Benchmarked community `gfx906` forks:** `sixvolts/llamacpp-gfx906-furnace` (MIT), `G0ldd1/ruby-gfx906` (MIT)
