@@ -6,13 +6,14 @@ Each model folder contains the exact weights, `llama-server` launch flags, bench
 
 ## The MI50 project
 
-Four repositories cover the stack — start in this repo if you are setting up a card:
+Five repositories cover the stack — start in this repo if you are setting up a card:
 
 | Repo | License | What it is |
 |---|---|---|
 | [`tannerbruhn/mi50-llm-recipes`](https://github.com/tannerbruhn/mi50-llm-recipes) *(this repo)* | MIT | Hardware, cooling, `200 W / -50 mV` power setup, TheRock ROCm install, engine build script, and per-model serve/bench scripts |
 | [`tannerbruhn/t24-llama`](https://github.com/tannerbruhn/t24-llama) (`main`) | MIT | `llama.cpp` fork with `gfx906` weight repacking, `W3P2` 3-bit planar kernels, wave64 FlashAttention, and MoE/GDN decode fusions |
 | [`tanman24/Qwen4-35B-A3B-GPTQ-Q4_0-GGUF`](https://huggingface.co/tanman24/Qwen4-35B-A3B-GPTQ-Q4_0-GGUF) | Apache-2.0 | `31.95 GB`, FP32 GPTQ `Q4_0` + MTP (`100.9 t/s` raw / `130.9 t/s` MTP); standard `Q4_0` GGUF, runs on stock `llama.cpp` and fastest on `t24-llama` |
+| [`tanman24/Qwen3.8-27B-GPTQ-Q6_K-GGUF`](https://huggingface.co/tanman24/Qwen3.8-27B-GPTQ-Q6_K-GGUF) | Apache-2.0 | `22.80 GB`, pure `Q6_K` + `Q8_0` FP32 GPTQ + MTP (`26.3 t/s` raw / `~51 t/s` MTP, `q8_0` KV up to `192k` ctx); Q8_0-parity quality (`0.00172` wiki KLD, `98.1%` top-1) |
 | [`tanman24/Qwen3.8-27B-W3P2-GGUF`](https://huggingface.co/tanman24/Qwen3.8-27B-W3P2-GGUF) | Apache-2.0 | `16.06 GB`, `W3P2-g64` (`3.25 bpw`) + MTP (`41.2 t/s` raw / `56.8 t/s` MTP); valid `IQ4_NL` GGUF, runs on stock `llama.cpp` and auto-accelerates on `t24-llama` |
 
 Updates: [@t24_lab on X](https://x.com/t24_lab)
@@ -23,8 +24,9 @@ Updates: [@t24_lab on X](https://x.com/t24_lab)
 
 | Recipe | Model | Quant & Size | Context | Stock `llama.cpp` | `sixvolts/furnace` | **`t24-llama` (raw)** | **`t24-llama` (MTP d3)** | Quality |
 |---|---|---|---:|---:|---:|---:|---:|---|
-| [qwen4-35b-a3b](qwen4-35b-a3b/) | **Qwen4-35B-A3B** (MoE, 3B active) | `GPTQ-Q4_0`, 31.95 GB ([HF](https://huggingface.co/tanman24/Qwen4-35B-A3B-GPTQ-Q4_0-GGUF)) | `16k` (up to `32k`) | `59.5 t/s` (`d0`) / `58.9` (`d8k`) | `67.8 t/s` (`d8k`) | **`100.9 t/s`** (`d0`) / **`92.3`** (`d8k`) / **`86.3`** (`d32k`) | **`130.9 t/s`** *(code, 72.3% acc)* | Wiki PPL `7.399` vs stock RTN `7.780` (**`-35%` KLD**) |
-| [qwen3.8-27b](qwen3.8-27b/) | **Qwen3.8-27B** (Dense hybrid GDN) | `W3P2-g64` (`3.25 bpw`), 16.06 GB ([HF](https://huggingface.co/tanman24/Qwen3.8-27B-W3P2-GGUF)) | `16k` (fits `64k+`) | `27.3 t/s` *(Q4_0)* | `35.1 t/s` *(Q4_0)* | **`41.2 t/s`** (`d0`) / **`40.2`** (`d8k`) / **`38.2`** (`d32k`) | **`56.8 t/s`** *(code)* | Wiki PPL `7.056` *(base `6.551`)*, **`88.8%`** top-1 |
+| [qwen4-35b-a3b](qwen4-35b-a3b/) | **Qwen4-35B-A3B** (MoE, 3B active) | `GPTQ-Q4_0`, 31.95 GB ([HF](https://huggingface.co/tanman24/Qwen4-35B-A3B-GPTQ-Q4_0-GGUF)) | `16k` (fits `512k` `q8_0` KV) | `59.5 t/s` (`d0`) / `58.9` (`d8k`) | `67.8 t/s` (`d8k`) | **`100.9 t/s`** (`d0`) / **`92.3`** (`d8k`) / **`86.3`** (`d32k`) | **`130.9 t/s`** *(code, 72.3% acc)* | Wiki PPL `7.399` vs stock RTN `7.780` (**`-35%` KLD**) |
+| [qwen3.8-27b-q6](qwen3.8-27b-q6/) | **Qwen3.8-27B** (Dense hybrid GDN) | `GPTQ-Q6_K` (`6.67 bpw`), 22.80 GB ([HF](https://huggingface.co/tanman24/Qwen3.8-27B-GPTQ-Q6_K-GGUF)) | `64k` (fits `192k` `q8_0` KV) | — | — | **`26.3 t/s`** (`d0`) / **`25.5`** (`d8k`) / **`24.5`** (`d32k`) | **`~51 t/s`** *(94.9% acc)* | Wiki PPL `6.554` *(base `6.551`)*, **`0.00172`** KLD (**`-34%`** vs RTN Q6_K), **`98.1%`** top-1 |
+| [qwen3.8-27b](qwen3.8-27b/) | **Qwen3.8-27B** (Dense hybrid GDN) | `W3P2-g64` (`3.25 bpw`), 16.06 GB ([HF](https://huggingface.co/tanman24/Qwen3.8-27B-W3P2-GGUF)) | `16k` (fits `256k` `q8_0` KV) | `27.3 t/s` *(Q4_0)* | `35.1 t/s` *(Q4_0)* | **`41.2 t/s`** (`d0`) / **`40.2`** (`d8k`) / **`38.2`** (`d32k`) | **`56.8 t/s`** *(code)* | Wiki PPL `7.056` *(base `6.551`)*, **`88.8%`** top-1 |
 
 - **Qwen4-35B-A3B:** Same GGUF file across all three engines — **`+69.5%`** over stock `llama.cpp` at `d0` and **`+36.2%`** over `sixvolts/furnace` at `d8192` purely from `t24-llama` engine optimizations, paired with FP32 GPTQ `Q4_0` weights that cut KL divergence by 35% over round-to-nearest `Q4_0`.
 - **Qwen3.8-27B:** Combines `t24-llama` (`37.6 t/s` on `Q4_0`) with our `3.25 bpw` **`W3P2-g64`** 3-bit planar format (`41.2 t/s`, **`+51.1%`** over stock `llama.cpp` and **`+17.5%`** over `furnace`). Stored inside standard `IQ4_NL` GGUF tensors — zero custom GGUF enums, runs on stock `llama.cpp` too, and auto-accelerates on `t24-llama` (see [docs/FORMAT.md](docs/FORMAT.md)).
@@ -69,7 +71,16 @@ huggingface-cli download tanman24/Qwen4-35B-A3B-GPTQ-Q4_0-GGUF \
 MODEL=./models/Qwen4-35B-A3B-gptq-q4_0.gguf ./qwen4-35b-a3b/serve.sh
 ```
 
-**Qwen3.8-27B (`41.2 t/s` raw / `56.8 t/s` MTP d3):**
+**Qwen3.8-27B `GPTQ-Q6_K` (`26.3 t/s` raw / `~51 t/s` MTP d3, Q8_0-parity quality):**
+
+```bash
+huggingface-cli download tanman24/Qwen3.8-27B-GPTQ-Q6_K-GGUF \
+  Qwen3.8-27B-gptq-q6_k.gguf --local-dir ./models
+
+MODEL=./models/Qwen3.8-27B-gptq-q6_k.gguf ./qwen3.8-27b-q6/serve.sh
+```
+
+**Qwen3.8-27B `W3P2-g64` (`41.2 t/s` raw / `56.8 t/s` MTP d3, fastest 27B):**
 
 ```bash
 huggingface-cli download tanman24/Qwen3.8-27B-W3P2-GGUF \
@@ -99,6 +110,10 @@ mi50-llm-recipes/
 │   ├── README.md               # Full benchmarks, GPTQ vs RTN quality, VRAM & flags
 │   ├── serve.sh                # Turnkey llama-server launcher (MTP d3)
 │   └── bench.sh                # Reproducible llama-bench sweep (d0/d8k/d32k/ub=4)
+├── qwen3.8-27b-q6/
+│   ├── README.md               # Full benchmarks, GPTQ-Q6_K vs RTN Q6_K KLD, VRAM & flags
+│   ├── serve.sh                # Turnkey llama-server launcher (q8_0 KV, MTP d3)
+│   └── bench.sh                # Reproducible llama-bench sweep (d0/d8k/d32k)
 └── qwen3.8-27b/
     ├── README.md               # Full benchmarks, W3P2-g64 quality, VRAM & flags
     ├── serve.sh                # Turnkey llama-server launcher (MTP d3)
